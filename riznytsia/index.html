@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Різниця квадратів</title>
-<meta name="claude:search" content="Інтерактивний тренажер з алгебри на формулу різниці квадратів у стилі шкільної дошки. Учень множить різницю двох виразів на їхню суму, розкладає двочлен a² − b² на множники або зручно обчислює вирази на кшталт 51·49 і 67² − 33², обирає рівень (початковий, достатній, середній) і після помилки бачить покроковий розв'язок. Difference of squares practice, factoring trainer, algebra worksheet.">
+<meta name="claude:search" content="Інтерактивний тренажер з алгебри на формулу різниці квадратів у стилі шкільної дошки. Учень множить різницю двох виразів на їхню суму, розкладає двочлен a² − b² на множники або зручно обчислює вирази на кшталт 51·49 і 67² − 33², обирає рівень (початковий, достатній, середній, високий — зі степенями, повним розкладом і хитрими обчисленнями) і після помилки бачить покроковий розв'язок. Difference of squares practice, factoring trainer, algebra worksheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -44,8 +44,8 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
 button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .pad button{font-size:24px}
 .pad .op{background:#2c4f41}
-.pad [data-k="²"],.pad [data-k="³"],.pad [data-k="⁴"]{font-size:34px}
-.pad .ok{background:var(--y);color:#2a2a1a;grid-column:span 2}
+.pad [data-k="²"],.pad [data-k="³"],.pad [data-k="⁴"],.pad [data-k="⁶"]{font-size:34px}
+.pad .ok{background:var(--y);color:#2a2a1a}
 .tools{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .tools button{background:none;box-shadow:none;border:2px solid #fff3;font-size:15px;min-height:44px;padding:0 16px}
 aside{display:flex;flex-direction:column;gap:20px}
@@ -107,6 +107,7 @@ h2{font:900 20px/1.2 Nunito,sans-serif;margin:0 0 10px}
         <button data-l="1">Початковий <span>(x − 3)(x + 3), 51·49</span></button>
         <button data-l="2">Достатній <span>(3x − 2y)(3x + 2y), 103·97</span></button>
         <button data-l="3">Середній <span>(5y + 2x²)(2x² − 5y), 67² − 33²</span></button>
+        <button data-l="4">Високий <span>(−3x − 2)(3x − 2), 16x⁴ − 81, 2025² − 2024²</span></button>
       </div>
       <h2 style="margin-top:16px">Тип завдань</h2>
       <div class="row" id="modes">
@@ -140,12 +141,14 @@ h2{font:900 20px/1.2 Nunito,sans-serif;margin:0 0 10px}
 {
 const $=id=>document.getElementById(id);
 const KEY='riznytsia-v1';
-let st={level:1,mode:'mul',best:0,lv:{1:{ok:0,bad:0},2:{ok:0,bad:0},3:{ok:0,bad:0}},hist:[]};
+const LV0=()=>({1:{ok:0,bad:0},2:{ok:0,bad:0},3:{ok:0,bad:0},4:{ok:0,bad:0}});
+let st={level:1,mode:'mul',best:0,lv:LV0(),hist:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)st=Object.assign(st,s)}catch(e){}
+st.lv={...LV0(),...st.lv};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 /* ---------- polynomials ---------- */
-const SUP={2:'²',3:'³',4:'⁴'},UNSUP={'²':2,'³':3,'⁴':4};
+const SUP={2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶'},UNSUP={'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6};
 const vkey=v=>Object.keys(v).sort().map(k=>k+v[k]).join('');
 const P=(c,v={})=>new Map([[vkey(v),{c,v}]]);
 function add(A,B,s=1){const R=new Map();for(const [k,m] of A)R.set(k,{c:m.c,v:m.v});for(const [k,m] of B){const r=R.get(k);if(r)r.c+=s*m.c;else R.set(k,{c:s*m.c,v:m.v})}return R}
@@ -195,6 +198,13 @@ const toP=list=>list.reduce((R,m)=>add(R,P(m.c,m.v)),new Map());
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pickVars=()=>{const p=['x','y','a','b','m','n','c','p'].sort(()=>Math.random()-.5);return[p[0],p[1]].sort()};
 function genNum(level){
+  if(level==4){
+    const t=R(0,2);
+    if(t==0){const c=1000,d=R(1,9),[x,y]=Math.random()<.5?[c+d,c-d]:[c-d,c+d];return{kind:'prod',c,d,q:`${x} · ${y}`,res:c*c-d*d}}
+    if(t==1){const p=R(1001,2099),q=p-1;return{kind:'diff',p,q2:q,q:`${p}² − ${q}²`,res:p*p-q*q}}
+    const p=R(31,99),q=R(11,p-6);
+    return{kind:'div',p,q2:q,q:`(${p}² − ${q}²) : ${p+q}`,res:p-q};
+  }
   if(level<3||Math.random()<.4){
     let c,d;
     if(level==1){c=R(2,9)*10;d=R(1,2)}
@@ -210,7 +220,12 @@ function gen(level){
   const mode=st.mode==='mix'?['mul','fac','num'][R(0,2)]:st.mode;
   if(mode==='num')return{mode,...genNum(level),vars:[]};
   const [u,w]=pickVars();let A,B;
-  if(level==1){A={c:1,v:{[u]:1}};B={c:R(1,12),v:{}};if(Math.random()<.3)[A,B]=[B,A]}
+  if(level==4){
+    if(Math.random()<.6)return mode==='mul'?hiMul(u,w):hiFac(u,w);
+    if(Math.random()<.5){A={c:R(2,6),v:{[u]:3}};B={c:R(2,9),v:{[w]:2}}}
+    else{A={c:R(2,5),v:{[u]:2,[w]:1}};B={c:R(1,9),v:{}}}
+  }
+  else if(level==1){A={c:1,v:{[u]:1}};B={c:R(1,12),v:{}};if(Math.random()<.3)[A,B]=[B,A]}
   else if(level==2){
     const t=R(0,2);
     if(t==0){A={c:R(2,9),v:{[u]:1}};B={c:R(1,9),v:{}}}
@@ -227,19 +242,66 @@ function gen(level){
   }
   const minus=poly([A,neg(B)]);
   // plus-factor: on level 3 often written as (b + a)
-  const plus=level==3&&Math.random()<.6?poly([B,A]):poly([A,B]);
+  const plus=level>=3&&Math.random()<.6?poly([B,A]):poly([A,B]);
   const fs=Math.random()<.5?[minus,plus]:[plus,minus];
   const res=[sq(A),neg(sq(B))];
   return{mode,A,B,E:toP(res),prod:`(${fs[0]})(${fs[1]})`,fact:`(${minus})(${poly([A,B])})`,two:poly(res),
     vars:[u,w].filter(x=>x in A.v||x in B.v)};
 }
 
+/* ---------- high level ---------- */
+const ord=E=>clean(E).sort((a,b)=>{const d=x=>Object.values(x.v).reduce((s,e)=>s+e,0);return d(b)-d(a)||vkey(b.v).localeCompare(vkey(a.v))});
+const vs=(q,u,w)=>[u,w].filter(x=>q.includes(x));
+function hiMul(u,w){
+  const t=R(0,2),A={c:R(1,3),v:{[u]:1}},B=Math.random()<.5?{c:R(1,3),v:{}}:{c:R(1,3),v:{[w]:1}};
+  if(A.c===B.c&&Object.keys(B.v).length)B.c=A.c%3+1;
+  const a=mono(A),b=mono(B),a2=mono(sq(A)),b2=mono(sq(B));
+  if(t==0){
+    const A2={c:R(2,9),v:{[u]:1}},B2={c:R(1,9),v:{}},x=mono(A2),y=mono(B2);
+    const q=`(−${x} − ${y})(${x} − ${y})`,E=parse(q),res=poly(ord(E));
+    return{mode:'mul',kind:'trick',q,E,vars:vs(q,u,w),
+      sol:`<div>Винеси мінус з першої дужки: (−a − b)(a − b) = −(a + b)(a − b) = −(a² − b²) = b² − a²</div>${q} = −(${x} + ${y})(${x} − ${y}) = −(${mono(sq(A2))} − ${mono(sq(B2))}) = ${res}`,
+      hint:'Винеси −1 з першої дужки — побачиш (a + b)(a − b)'};
+  }
+  if(t==1){
+    const q=`(${a} − ${b})(${a} + ${b})(${a2} + ${b2})`,E=parse(q),res=poly(ord(E));
+    return{mode:'mul',kind:'triple',q,E,vars:vs(q,u,w),
+      sol:`<div>Застосуй формулу двічі: спершу до перших двох дужок</div>${q} = (${a2} − ${b2})(${a2} + ${b2}) = ${res}`,
+      hint:'Перемнож перші дві дужки — вийде різниця квадратів, яка знову множиться на суму'};
+  }
+  const n=R(1,9),m=R(1,9),x=u;
+  const q=`(${x} − ${n})(${x} + ${n}) − (${x} − ${m})²`,E=parse(q),res=poly(ord(E));
+  return{mode:'mul',kind:'combo',q,E,vars:[x],
+    sol:`<div>Перший добуток — різниця квадратів, другий вираз — квадрат різниці</div>${q} = ${x}² − ${n*n} − (${x}² − ${2*m}${x} + ${m*m}) = ${res}`,
+    hint:'(a − b)(a + b) = a² − b², а (a − b)² = a² − 2ab + b². Мінус перед дужками змінює знаки'};
+}
+function hiFac(u,w){
+  const t=R(0,1);
+  if(t==0){
+    const k=R(1,3),n=R(1,3)+(Math.random()<.5?0:0),A={c:k,v:{[u]:1}},B=Math.random()<.5?{c:n,v:{}}:{c:n,v:{[w]:1}};
+    if(B.c===k)B.c=k%3+1;
+    const A2=sq(A),B2=sq(B),A4=sq(A2),B4=sq(B2);
+    const q=poly([A4,neg(B4)]);
+    const ans=`(${poly([A,neg(B)])})(${poly([A,B])})(${poly([A2,B2])})`;
+    return{mode:'fac',kind:'full',nf:3,q,E:toP([A4,neg(B4)]),vars:vs(q,u,w),
+      sol:`<div>Розклади двічі: a⁴ − b⁴ = (a² − b²)(a² + b²), а потім a² − b² ще раз</div>${q} = (${mono(A2)} − ${mono(B2)})(${mono(A2)} + ${mono(B2)}) = ${ans}`,
+      hint:`${mono(A4)} = (${mono(A2)})², ${mono(B4)} = (${mono(B2)})². Розкладай до кінця!`};
+  }
+  const p=R(1,9);let q=R(1,9);if(q===p)q=p%9+1;
+  const sp=Math.random()<.5?1:-1,op=sp>0?'+':'−';
+  const qq=`(${u} ${op} ${p})² − ${q*q}`;
+  const f1=poly([{c:1,v:{[u]:1}},{c:sp*p-q,v:{}}]),f2=poly([{c:1,v:{[u]:1}},{c:sp*p+q,v:{}}]);
+  return{mode:'fac',kind:'shift',q:qq,E:parse(qq),vars:[u],
+    sol:`<div>Тут a = (${u} ${op} ${p}), b = ${q}</div>${qq} = (${u} ${op} ${p})² − ${q}² = (${u} ${op} ${p} − ${q})(${u} ${op} ${p} + ${q}) = (${f1})(${f2})`,
+    hint:`Сприймай (${u} ${op} ${p}) як a, а ${q*q} = ${q}². Спрости вирази в дужках`};
+}
+
 /* ---------- state & UI ---------- */
 let tmr,cur,input='',ok=0,bad=0,streak=0,locked=false,helped=false;
-const LV={1:'Початковий',2:'Достатній',3:'Середній'};
+const LV={1:'Початковий',2:'Достатній',3:'Середній',4:'Високий'};
 const TASK={mul:'Виконай множення',fac:'Розклади на множники',num:'Обчисли зручним способом'};
 
-const KEYS=['7','8','9','+','−','4','5','6','(',')','1','2','3','²','⁴','0','³','⌫','ОК'];
+const KEYS=['7','8','9','+','−','4','5','6','(',')','1','2','3','²','³','0','⁴','⁶','⌫','ОК'];
 $('pad').innerHTML=KEYS.map(k=>`<button data-k="${k}" class="${k==='ОК'?'ok':/[0-9]/.test(k)?'':'op'}" aria-label="${k==='⌫'?'Стерти':k}">${k}</button>`).join('');
 $('pad').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k)press(k)});
 $('letters').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k)press(k)});
@@ -247,10 +309,10 @@ let caret=false;
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key;
-  if(caret&&/^[234]$/.test(k)){press(SUP[k]);caret=false;e.preventDefault();return}
+  if(caret&&/^[23456]$/.test(k)){press(SUP[k]);caret=false;e.preventDefault();return}
   caret=false;
   if(k==='^'){caret=true;e.preventDefault();return}
-  if(/^[0-9a-z+()²³⁴]$/.test(k))press(k);
+  if(/^[0-9a-z+()²³⁴⁵⁶]$/.test(k))press(k);
   else if(k==='-'||k==='−')press('−');
   else if(k==='Backspace')press('⌫');
   else if(k==='Enter')press('ОК');
@@ -269,20 +331,24 @@ const prettify=s=>s.replace(/\+/g,' + ').replace(/−/g,' − ').replace(/^ − 
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function draw(){
   const a=$('ans');a.className='a';
-  a.innerHTML=input?esc(prettify(input)):'<span class="ph">'+({mul:'відповідь',fac:'( … )( … )',num:'число'}[cur.mode])+'</span>';
+  a.innerHTML=input?qWrap(prettify(input)):'<span class="ph">'+({mul:'відповідь',fac:'( … )( … )',num:'число'}[cur.mode])+'</span>';
 }
-const qText=()=>cur.mode==='mul'?cur.prod:cur.mode==='fac'?cur.two:cur.q;
+const qText=()=>cur.q||(cur.mode==='mul'?cur.prod:cur.two);
+// break lines only after top-level operators or between brackets
+const qWrap=t=>{let d=0,o='';for(let i=0;i<t.length;i++){const c=t[i];if(c==='(')d++;if(c===')')d--;o+=c===' '?(d||/[=+−:·]/.test(t[i+1]||'')?'\u00a0':' '):c}return esc(o).replace(/\)\(/g,')<wbr>(')};
 
 function next(){
   clearTimeout(tmr);cur=gen(st.level);input='';locked=false;helped=false;
   $('task').textContent=TASK[cur.mode];
-  $('q').innerHTML=esc(qText()).replace(/ /g,'\u00a0').replace(/\)\(/g,')<wbr>(');
+  $('q').innerHTML=qWrap(qText());
   $('letters').innerHTML=cur.vars.map(v=>`<button data-k="${v}">${v}</button>`).join('');
   $('msg').textContent={mul:'Застосуй формулу',fac:'Знайди a і b',num:'Без калькулятора!'}[cur.mode];
   $('sol').className='';$('lvName').textContent=LV[st.level]+' рівень';
   draw();
 }
 function solution(){
+  if(cur.sol)return cur.sol;
+  if(cur.kind==='div')return `<div>Розклади ділене за формулою a² − b² = (a − b)(a + b)</div>${cur.q} = (${cur.p} − ${cur.q2})(${cur.p} + ${cur.q2}) : ${cur.p+cur.q2} = ${cur.p} − ${cur.q2} = ${cur.res}`;
   if(cur.mode==='num'){
     if(cur.kind==='prod'){const {c,d}=cur;
       return `<div>Подай множники як (a + b)(a − b), де a = ${c}, b = ${d}</div>${cur.q} = (${c} + ${d})(${c} − ${d}) = ${c}² − ${d}² = ${c*c} − ${d*d} = ${cur.res}`}
@@ -306,11 +372,12 @@ function check(){
   }else{
     if(cur.mode==='mul'){
       if(s.includes('(')){$('msg').textContent='Виконай множення — у відповіді не має бути дужок';return}
-      if(eq(Pp,cur.E)&&topTerms(input)>2){$('msg').textContent='Майже! Зведи подібні доданки';return}
+      if(eq(Pp,cur.E)&&topTerms(input)>clean(cur.E).length){$('msg').textContent='Майже! Зведи подібні доданки';return}
     }else{
-      const m=s.match(/^\(([^()]+)\)\(([^()]+)\)$/);
-      if(!m){$('msg').textContent='Запиши відповідь як добуток двох дужок: ( … )( … )';return}
-      if(topTerms(m[1])!==2||topTerms(m[2])!==2){$('msg').textContent='У кожних дужках має бути двочлен — два доданки';return}
+      const fs=s.match(/\([^()]+\)/g)||[];
+      if(!/^(\([^()]+\))+$/.test(s)||fs.length<2){$('msg').textContent='Запиши відповідь як добуток дужок: ( … )( … )';return}
+      if(fs.some(f=>topTerms(f.slice(1,-1))!==2)){$('msg').textContent='У кожних дужках має бути двочлен — два доданки';return}
+      if(eq(Pp,cur.E)&&fs.length<(cur.nf||2)){$('msg').textContent='Правильно, але не до кінця: один із множників теж різниця квадратів';return}
     }
     right=eq(Pp,cur.E);
   }
@@ -331,7 +398,7 @@ function check(){
 }
 function diagnose(Pp){
   const gen='Не зовсім. Подивись розв\'язок і натисни Enter / ОК';
-  if(cur.mode==='num')return gen;
+  if(cur.mode==='num'||!cur.A)return gen;
   const {A,B}=cur,a2=sq(A),b2=sq(B);
   if(cur.mode==='fac'){
     if(clean(Pp).length===3)return 'Множники мають відрізнятися лише знаком: (a − b)(a + b)';
@@ -350,14 +417,15 @@ function stats(){
   $('sOk').textContent=ok;$('sBad').textContent=bad;$('sStreak').textContent=streak;
   $('sAcc').textContent=ok+bad?Math.round(ok/(ok+bad)*100)+'%':'–';
   $('sBest').textContent=st.best;
-  $('bars').innerHTML=[1,2,3].map(l=>{const v=st.lv[l],n=v.ok+v.bad,p=n?Math.round(v.ok/n*100):0;
+  $('bars').innerHTML=[1,2,3,4].map(l=>{const v=st.lv[l],n=v.ok+v.bad,p=n?Math.round(v.ok/n*100):0;
     return `<div class="bar"><span>${LV[l]}</span><i><i style="width:${p}%"></i></i><span>${n?p+'%':'—'}</span></div>`}).join('');
   $('hist').innerHTML=st.hist.map(h=>`<li><span class="${h.y?'y':'n'}">${h.y?'✓':'✗'}</span>${esc(h.t)}</li>`).join('');
 }
 function setGroup(id,attr,val){for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset[attr]===String(val))}
 $('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.level=+b.dataset.l;save();setGroup('levels','l',st.level);streak=0;stats();next()});
 $('modes').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;st.mode=m;save();setGroup('modes','m',m);next()});
-$('hint').onclick=()=>{if(locked)return;helped=true;
+$('hint').onclick=()=>{if(locked)return;helped=true;if(cur.hint){$('msg').textContent=cur.hint;return}
+  if(cur.kind==='div'){$('msg').textContent='Розклади p² − q² на (p − q)(p + q) і скороти';return}
   let t;
   if(cur.mode==='num')t=cur.kind==='prod'?`Подай як (${cur.c} + ${cur.d})(${cur.c} − ${cur.d})`:'Скористайся a² − b² = (a − b)(a + b)';
   else if(cur.mode==='mul')t=`Тут a = ${mono(cur.A)}, b = ${mono(cur.B)}. a² = ${mono(sq(cur.A))}, b² = ${mono(sq(cur.B))}`;
@@ -367,7 +435,7 @@ $('show').onclick=()=>{if(locked)return;helped=true;if(streak){streak=0;stats()}
 $('skip').onclick=()=>next();
 $('reset').onclick=e=>{
   const b=e.target;
-  if(b.dataset.c){st.lv={1:{ok:0,bad:0},2:{ok:0,bad:0},3:{ok:0,bad:0}};st.best=0;st.hist=[];ok=bad=streak=0;save();stats();b.textContent='Скинути весь прогрес';delete b.dataset.c;return}
+  if(b.dataset.c){st.lv=LV0();st.best=0;st.hist=[];ok=bad=streak=0;save();stats();b.textContent='Скинути весь прогрес';delete b.dataset.c;return}
   b.dataset.c=1;b.textContent='Точно скинути? Натисни ще раз';
 };
 
