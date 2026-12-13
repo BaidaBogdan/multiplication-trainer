@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Квадрат суми і різниці</title>
-<meta name="claude:search" content="Інтерактивний тренажер з алгебри на формули скороченого множення: квадрат суми і квадрат різниці двочленів, у стилі шкільної дошки. Учень розкриває дужки або згортає тричлен у квадрат двочлена, вводить відповідь з екранної клавіатури чи з клавіатури, обирає рівень (початковий, достатній, середній) і бачить покроковий розв'язок після помилки. Square of a binomial practice, algebra trainer, (a+b)² worksheet.">
+<meta name="claude:search" content="Інтерактивний тренажер з алгебри на формули скороченого множення: квадрат суми і квадрат різниці двочленів, у стилі шкільної дошки. Учень розкриває дужки, згортає тричлен у квадрат двочлена, а на високому рівні ще й спрощує вирази, обчислює 101² і відновлює пропущені члени. Рівні: початковий, достатній, середній, високий; після помилки показується покроковий розв'язок. Square of a binomial practice, algebra trainer, (a+b)² worksheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -23,7 +23,7 @@ main>.board{align-self:start}
 .pill{background:#0003;border-radius:99px;padding:4px 14px;font-weight:800}
 .pill b{color:var(--y)}
 #task{color:var(--dim);font-size:18px;text-align:center;margin-top:4px}
-.q{font:700 clamp(40px,8vw,80px)/1.1 Caveat,cursive;text-align:center;overflow-wrap:anywhere}
+.q{font:700 clamp(34px,7vw,76px)/1.15 Caveat,cursive;text-align:center}
 .a{font:700 clamp(34px,6.5vw,62px)/1.15 Caveat,cursive;text-align:center;color:var(--y);min-height:1.3em;border-bottom:4px dashed #fff6;padding:0 8px;overflow-wrap:anywhere}
 .a::after{content:"|";animation:blink 1s steps(1) infinite;color:#fff8;margin-left:2px}
 .a.ok{color:var(--g);border-color:var(--g)}.a.bad{color:var(--r);border-color:var(--r)}
@@ -44,8 +44,8 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
 button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .pad button{font-size:24px}
 .pad .op{background:#2c4f41}
-.pad [data-k="²"],.pad [data-k="³"],.pad [data-k="⁴"]{font-size:34px}
-.pad .ok{background:var(--y);color:#2a2a1a;grid-column:span 2}
+.pad [data-k="²"],.pad [data-k="³"],.pad [data-k="⁴"],.pad [data-k="⁶"]{font-size:34px}
+.pad .ok{background:var(--y);color:#2a2a1a}
 .tools{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .tools button{background:none;box-shadow:none;border:2px solid #fff3;font-size:15px;min-height:44px;padding:0 16px}
 aside{display:flex;flex-direction:column;gap:20px}
@@ -107,6 +107,7 @@ h2{font:900 20px/1.2 Nunito,sans-serif;margin:0 0 10px}
         <button data-l="1">Початковий <span>(x + 5)², (7 − a)²</span></button>
         <button data-l="2">Достатній <span>(3x − 2)², (2a + 5b)²</span></button>
         <button data-l="3">Середній <span>(4x² − 3y)², (−2ab + 5)²</span></button>
+        <button data-l="4">Високий <span>(2a³ − 3b)², (x + 3)² − (x − 3)², 101²</span></button>
       </div>
       <h2 style="margin-top:16px">Тип завдань</h2>
       <div class="row" id="modes">
@@ -138,12 +139,14 @@ h2{font:900 20px/1.2 Nunito,sans-serif;margin:0 0 10px}
 {
 const $=id=>document.getElementById(id);
 const KEY='kvadrat-v1';
-let st={level:1,mode:'exp',best:0,lv:{1:{ok:0,bad:0},2:{ok:0,bad:0},3:{ok:0,bad:0}},hist:[]};
+const LV0=()=>({1:{ok:0,bad:0},2:{ok:0,bad:0},3:{ok:0,bad:0},4:{ok:0,bad:0}});
+let st={level:1,mode:'exp',best:0,lv:LV0(),hist:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)st=Object.assign(st,s)}catch(e){}
+st.lv={...LV0(),...st.lv};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 /* ---------- polynomials ---------- */
-const SUP={2:'²',3:'³',4:'⁴'},UNSUP={'²':2,'³':3,'⁴':4};
+const SUP={2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶'},UNSUP={'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6};
 const vkey=v=>Object.keys(v).sort().map(k=>k+v[k]).join('');
 const P=(c,v={})=>new Map([[vkey(v),{c,v}]]);
 function add(A,B,s=1){const R=new Map();for(const [k,m] of A)R.set(k,{c:m.c,v:m.v});for(const [k,m] of B){const r=R.get(k);if(r)r.c+=s*m.c;else R.set(k,{c:s*m.c,v:m.v})}return R}
@@ -203,6 +206,16 @@ function gen(level){
     if(t==0){A={c:R(2,7),v:{[u]:1}};B={c:R(1,9),v:{}}}
     else if(t==1){A={c:1,v:{[u]:1}};B={c:R(2,6),v:{[w]:1}}}
     else{A={c:R(2,5),v:{[u]:1}};B={c:R(2,5),v:{[w]:1}};if(A.c===B.c)B.c++}
+  }else if(level==4){
+    const mode=st.mode==='mix'?(Math.random()<.5?'exp':'fold'):st.mode,r=Math.random();
+    if(mode==='exp'&&r<.35)return simplify(u,w);
+    if(mode==='exp'&&r<.6)return numSq();
+    if(mode==='fold'&&r<.55)return restore(gen(3));
+    const t=R(0,3);
+    if(t==0){A={c:R(2,5),v:{[u]:3}};B={c:R(2,7),v:{[w]:1}}}
+    else if(t==1){A={c:R(2,4),v:{[u]:2,[w]:1}};B={c:R(1,9),v:{}}}
+    else if(t==2){A={c:-R(2,6),v:{[u]:1}};B={c:R(2,5),v:{[w]:2}}}
+    else{A={c:R(2,3),v:{[u]:2}};B={c:R(2,3),v:{[w]:3}}}
   }else{
     const t=R(0,3);
     if(t==0){A={c:R(2,5),v:{[u]:2}};B={c:R(2,6),v:{[w]:1}}}
@@ -218,11 +231,49 @@ function gen(level){
   return{A,B,s,mode,terms,E:toP(terms),bin:'('+poly([A,Bs])+')²',tri:poly(terms),vars:[...new Set([u,w].filter(x=>JSON.stringify([A.v,B.v]).includes('"'+x+'"')))]};
 }
 
+// high level: simplify expressions with two squares
+const ord=E=>clean(E).sort((a,b)=>{const d=x=>Object.values(x.v).reduce((s,e)=>s+e,0);return d(b)-d(a)||vkey(b.v).localeCompare(vkey(a.v))});
+function simplify(u,w){
+  const two=Math.random()<.5;
+  const A={c:R(1,5),v:{[u]:1}},B=two?{c:R(1,5),v:{[w]:1}}:{c:R(1,9),v:{}};
+  if(two&&A.c===B.c)B.c++;
+  const tp=t=>poly(t),ts=s=>[sq(A),times(A,B,2*s),sq(B)];
+  const a=mono(A),b=mono(B),t=R(0,2);
+  let q,mid;
+  if(t==0){q=`(${a} + ${b})² − (${a} − ${b})²`;mid=`${tp(ts(1))} − (${tp(ts(-1))})`}
+  else if(t==1){q=`(${a} + ${b})² + (${a} − ${b})²`;mid=`${tp(ts(1))} + ${tp(ts(-1))}`}
+  else{const m=times(A,B,2);q=`(${a} − ${b})² + ${mono(m)}`;mid=`${tp(ts(-1))} + ${mono(m)}`}
+  const E=parse(q),res=poly(ord(E));
+  return{mode:'exp',kind:'simp',E,q,task:'Спрости вираз',vars:[u,w].filter(x=>q.includes(x)),
+    sol:`<div>Розкрий кожен квадрат за формулою і зведи подібні доданки</div>${q} = ${mid} = ${res}`,
+    hint:'Розкрий кожен квадрат окремо. Не забудь: мінус перед дужками змінює всі знаки'};
+}
+// high level: square a number near a round one
+function numSq(){
+  const c=[20,30,40,50,60,70,80,90,100,200,1000][R(0,10)],d=R(1,3),s=Math.random()<.5?1:-1,n=c+s*d,op=s>0?'+':'−';
+  return{mode:'exp',kind:'num',E:P(n*n),q:`${n}²`,task:'Обчисли зручним способом',vars:[],
+    sol:`<div>Подай число як (${c} ${op} ${d}) і застосуй формулу</div>${n}² = (${c} ${op} ${d})² = ${c}² ${op} 2·${c}·${d} + ${d}² = ${c*c} ${op} ${2*c*d} + ${d*d} = ${n*n}`,
+    hint:`${n} = ${c} ${op} ${d}`};
+}
+// high level: restore missing parts
+function restore(g){
+  const {A,B,s,terms}=g,op=s>0?'+':'−',Bs=mono(B),[a2,m,b2]=terms;
+  const pats=[
+    [`(${sgn(A)} ${op} …)²`,`${mono(a2)} ${op} ${mono(m)} + …`],
+    [`(… ${op} ${Bs})²`,`… ${op} ${mono(m)} + ${mono(b2)}`],
+    [`(${sgn(A)} ${op} …)²`,`… ${op} ${mono(m)} + ${mono(b2)}`],
+    [`(… ${op} ${Bs})²`,`${mono(a2)} ${op} … + …`]];
+  const [l,r]=pats[R(0,3)];
+  return{...g,mode:'fold',kind:'rest',q:`${l} = ${r}`,task:'Віднови пропущене й запиши квадрат двочлена',
+    sol:`<div>a = ${sgn(A)}, b = ${Bs}: a² = ${mono(a2)}, 2ab = ${mono({c:Math.abs(m.c),v:m.v})}, b² = ${mono(b2)}</div>${g.tri} = ${g.bin}`,
+    hint:'Середній член — це 2ab: поділи його на 2a, щоб знайти b (або на 2b, щоб знайти a)'};
+}
+
 /* ---------- state & UI ---------- */
 let tmr,cur,input='',ok=0,bad=0,streak=0,locked=false,helped=false;
-const LV={1:'Початковий',2:'Достатній',3:'Середній'};
+const LV={1:'Початковий',2:'Достатній',3:'Середній',4:'Високий'};
 
-const KEYS=['7','8','9','+','−','4','5','6','(',')','1','2','3','²','⁴','0','³','⌫','ОК'];
+const KEYS=['7','8','9','+','−','4','5','6','(',')','1','2','3','²','³','0','⁴','⁶','⌫','ОК'];
 $('pad').innerHTML=KEYS.map(k=>`<button data-k="${k}" class="${k==='ОК'?'ok':/[0-9]/.test(k)?'':'op'}" aria-label="${k==='⌫'?'Стерти':k}">${k}</button>`).join('');
 $('pad').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k)press(k)});
 $('letters').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k)press(k)});
@@ -230,10 +281,10 @@ let caret=false;
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key;
-  if(caret&&/^[234]$/.test(k)){press(SUP[k]);caret=false;e.preventDefault();return}
+  if(caret&&/^[23456]$/.test(k)){press(SUP[k]);caret=false;e.preventDefault();return}
   caret=false;
   if(k==='^'){caret=true;e.preventDefault();return}
-  if(/^[0-9a-z+()²³⁴]$/.test(k))press(k);
+  if(/^[0-9a-z+()²³⁴⁵⁶]$/.test(k))press(k);
   else if(k==='-'||k==='−')press('−');
   else if(k==='Backspace')press('⌫');
   else if(k==='Enter')press('ОК');
@@ -250,21 +301,25 @@ function press(k){
 }
 function draw(){
   const a=$('ans');a.className='a';
-  a.innerHTML=input?esc(prettify(input)):'<span class="ph">'+(cur.mode==='fold'?'( … )²':'відповідь')+'</span>';
+  a.innerHTML=input?esc(prettify(input)):'<span class="ph">'+(cur.mode==='fold'?'( … )²':cur.kind==='num'?'число':'відповідь')+'</span>';
 }
 const prettify=s=>s.replace(/\+/g,' + ').replace(/−/g,' − ').replace(/^ − /,'−').replace(/\( − /g,'(−');
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 function next(){
   clearTimeout(tmr);cur=gen(st.level);input='';locked=false;helped=false;
-  $('task').textContent=cur.mode==='exp'?'Розкрий дужки':'Запиши у вигляді квадрата двочлена';
-  $('q').textContent=cur.mode==='exp'?cur.bin:cur.tri;
+  $('task').textContent=cur.task||(cur.mode==='exp'?'Розкрий дужки':'Запиши у вигляді квадрата двочлена');
+  $('q').textContent=qWrap(qText());
   $('letters').innerHTML=cur.vars.map(v=>`<button data-k="${v}">${v}</button>`).join('');
-  $('msg').textContent=cur.mode==='exp'?'Застосуй формулу':'Знайди a і b';
+  $('msg').textContent=cur.kind==='num'?'Без калькулятора!':cur.kind==='simp'?'Розкрий дужки і зведи подібні':cur.mode==='exp'?'Застосуй формулу':'Знайди a і b';
   $('sol').className='';$('lvName').textContent=LV[st.level]+' рівень';
   draw();
 }
+// line breaks only between top-level parts, after an operator
+const qWrap=t=>{let d=0,o='';for(let i=0;i<t.length;i++){const c=t[i];if(c==='(')d++;if(c===')')d--;o+=c===' '?(d||/[=+−…]/.test(t[i+1]||'')?'\u00a0':' '):c}return o};
+const qText=()=>cur.q||(cur.mode==='exp'?cur.bin:cur.tri);
 function solution(){
+  if(cur.sol)return cur.sol;
   const {A,B,s}=cur,op=s>0?'+':'−';
   const ab=`a = ${sgn(A)}, b = ${mono(B)}`;
   const mid=`${par(A)}² ${op} 2·${prod(A)}·${prod(B)} + ${par(B)}²`;
@@ -277,6 +332,7 @@ function check(){
   const a=$('ans');let Pp;
   try{Pp=parse(input)}catch(e){$('msg').textContent='Не можу прочитати запис — перевір дужки і знаки';return}
   const s=input.replace(/−/g,'-');
+  if(cur.kind==='num'&&!/^\d+$/.test(s)){$('msg').textContent='Запиши відповідь одним числом';return}
   if(cur.mode==='exp'){
     if(s.includes('(')){$('msg').textContent='Розкрий дужки повністю — у відповіді не має бути дужок';return}
     if(eq(Pp,cur.E)&&topTerms(input)>clean(cur.E).length){$('msg').textContent='Майже! Зведи подібні доданки';return}
@@ -302,6 +358,7 @@ function check(){
   save();stats();
 }
 function diagnose(Pp){
+  if(cur.kind==='simp'||cur.kind==='num')return 'Не зовсім. Подивись розв\'язок і натисни Enter / ОК';
   const [a2,m,b2]=cur.terms;
   if(cur.mode==='fold')return eq(Pp,toP([a2,{c:-m.c,v:m.v},b2]))?'Перевір знак у дужках: він такий самий, як у середнього члена':'Не зовсім. Подивись розв\'язок і натисни Enter / ОК';
   if(eq(Pp,toP([a2,b2])))return 'Ти пропустив подвоєний добуток 2ab';
@@ -312,26 +369,26 @@ function diagnose(Pp){
   return 'Не зовсім. Подивись розв\'язок і натисни Enter / ОК';
 }
 function log(y){
-  st.hist.unshift({y,t:(cur.mode==='exp'?cur.bin:cur.tri)});st.hist=st.hist.slice(0,6);
+  st.hist.unshift({y,t:qText()});st.hist=st.hist.slice(0,6);
 }
 function stats(){
   $('sOk').textContent=ok;$('sBad').textContent=bad;$('sStreak').textContent=streak;
   $('sAcc').textContent=ok+bad?Math.round(ok/(ok+bad)*100)+'%':'–';
   $('sBest').textContent=st.best;
-  $('bars').innerHTML=[1,2,3].map(l=>{const v=st.lv[l],n=v.ok+v.bad,p=n?Math.round(v.ok/n*100):0;
+  $('bars').innerHTML=[1,2,3,4].map(l=>{const v=st.lv[l],n=v.ok+v.bad,p=n?Math.round(v.ok/n*100):0;
     return `<div class="bar"><span>${LV[l]}</span><i><i style="width:${p}%"></i></i><span>${n?p+'%':'—'}</span></div>`}).join('');
   $('hist').innerHTML=st.hist.map(h=>`<li><span class="${h.y?'y':'n'}">${h.y?'✓':'✗'}</span>${esc(h.t)}</li>`).join('');
 }
 function setGroup(id,attr,val){for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset[attr]===String(val))}
 $('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.level=+b.dataset.l;save();setGroup('levels','l',st.level);streak=0;stats();next()});
 $('modes').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;st.mode=m;save();setGroup('modes','m',m);next()});
-$('hint').onclick=()=>{if(locked)return;helped=true;const {A,B,s}=cur;
+$('hint').onclick=()=>{if(locked)return;helped=true;if(cur.hint){$('msg').textContent=cur.hint;return}const {A,B,s}=cur;
   $('msg').textContent=`Тут a = ${sgn(A)}, b = ${mono(B)}. ${cur.mode==='exp'?`a² = ${mono(sq(A))}, b² = ${mono(sq(B))}`:`Знак у дужках: ${s>0?'+':'−'}`}`};
 $('show').onclick=()=>{if(locked)return;helped=true;if(streak){streak=0;stats()}$('sol').innerHTML=solution();$('sol').className='on';$('msg').textContent='Розбери розв\'язок і спробуй записати відповідь сам'};
 $('skip').onclick=()=>next();
 $('reset').onclick=e=>{
   const b=e.target;
-  if(b.dataset.c){st.lv={1:{ok:0,bad:0},2:{ok:0,bad:0},3:{ok:0,bad:0}};st.best=0;st.hist=[];ok=bad=streak=0;save();stats();b.textContent='Скинути весь прогрес';delete b.dataset.c;return}
+  if(b.dataset.c){st.lv=LV0();st.best=0;st.hist=[];ok=bad=streak=0;save();stats();b.textContent='Скинути весь прогрес';delete b.dataset.c;return}
   b.dataset.c=1;b.textContent='Точно скинути? Натисни ще раз';
 };
 
