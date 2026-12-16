@@ -107,6 +107,14 @@ h1{font:700 clamp(1.9rem,5vw,3rem)/1.1 var(--display); letter-spacing:-.03em; co
 [hidden]{display:none!important}
 .k.on{background:var(--ink); border-color:var(--ink); color:var(--on-ink)}
 .ans .ph sup,.ans sup.ph{color:var(--muted)}
+.fr{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; margin:0 .12em; line-height:1.15}
+.fr>b{font-weight:inherit; min-width:1ch; text-align:center; padding:0 .25em; white-space:nowrap}
+.fr>i{display:block; align-self:stretch; height:2px; background:currentColor; margin:2px 0}
+.fr sup{font-size:.7em}
+#q .fr,.ans .fr{font-size:.8em}
+#sol .fr,#msg .fr,#hist .fr{font-size:.9em}
+.lvex .fr,.note .fr,.f .fr{font-size:.85em}
+.f{line-height:1.9}
 </style>
 </head>
 <body>
@@ -158,9 +166,9 @@ h1{font:700 clamp(1.9rem,5vw,3rem)/1.1 var(--display); letter-spacing:-.03em; co
 
   <section class="panel" aria-label="Правила">
     <h2 class="part">Правила</h2>
-    <div class="f">a<sup>0</sup> = 1, &nbsp; a<sup>−n</sup> = <b>1/a<sup>n</sup></b> &nbsp; (a ≠ 0)</div>
+    <div class="f">a<sup>0</sup> = 1, &nbsp; a<sup>−n</sup> = <b><span class="fr"><b>1</b><i></i><b>a<sup>n</sup></b></span></b> &nbsp; (a ≠ 0)</div>
     <div class="f">a<sup>m</sup> · a<sup>n</sup> = a<sup><b>m+n</b></sup>, &nbsp; a<sup>m</sup> : a<sup>n</sup> = a<sup><b>m−n</b></sup></div>
-    <div class="f">(a<sup>m</sup>)<sup>n</sup> = a<sup><b>mn</b></sup>, &nbsp; (ab)<sup>n</sup> = a<sup>n</sup>b<sup>n</sup>, &nbsp; (a/b)<sup>−n</sup> = (b/a)<sup>n</sup></div>
+    <div class="f">(a<sup>m</sup>)<sup>n</sup> = a<sup><b>mn</b></sup>, &nbsp; (ab)<sup>n</sup> = a<sup>n</sup>b<sup>n</sup>, &nbsp; (<span class="fr"><b>a</b><i></i><b>b</b></span>)<sup>−n</sup> = (<span class="fr"><b>b</b><i></i><b>a</b></span>)<sup>n</sup></div>
     <p class="note">Стандартний вигляд числа: <b>a·10<sup>n</sup></b>, де 1 ≤ a &lt; 10, n — ціле число. Наприклад, 0,0052 = 5,2·10<sup>−3</sup>, 3&#8239;400&#8239;000 = 3,4·10<sup>6</sup>.</p>
   </section>
 
@@ -284,7 +292,7 @@ function genCalc(L){
   if(L==2){
     const t=R(0,3);
     if(t==0){const b=R(2,5),n=-R(1,b>3?2:3),v=qp(Q(-b),n);
-      return{q:`(−${b})${sp(n)}`,val:num(v),sol:`<div>Від'ємна основа в непарному степені дає від'ємне число, у парному — додатне</div>(−${b})<sup>${neg(n)}</sup> = 1/(−${b})<sup>${-n}</sup> = 1/${neg(qp(Q(-b),-n).n)} = ${fr(v)}`,hint:'(−a)⁻ⁿ = 1/(−a)ⁿ. Стеж за знаком'}}
+      return{q:`(−${b})${sp(n)}`,val:num(v),sol:`<div>Від'ємна основа в непарному степені дає від'ємне число, у парному — додатне</div>(−${b})<sup>${neg(n)}</sup> = 1/(−${b})<sup>${-n}</sup> = 1/${qp(Q(-b),-n).n<0n?'('+neg(qp(Q(-b),-n).n)+')':qp(Q(-b),-n).n} = ${fr(v)}`,hint:'(−a)⁻ⁿ = 1/(−a)ⁿ. Стеж за знаком'}}
     if(t==1){const [p,d]=pick([[1,2],[2,3],[3,4],[1,3],[2,5],[3,2],[1,4],[4,5],[5,2]]),n=-R(1,p+d>6?2:3),v=qp(Q(p,d),n);
       return{q:`(${p}/${d})${sp(n)}`,val:num(v),sol:`<div>(a/b)<sup>−n</sup> = (b/a)<sup>n</sup></div>(${p}/${d})<sup>${neg(n)}</sup> = (${d}/${p})<sup>${-n}</sup> = ${fr(v)}`,hint:'Переверни дріб — показник стане додатним'}}
     if(t==2){const [s,d]=pick([['0,5',2],['0,2',5],['0,1',10],['0,25',4]]),n=-R(1,d>4?2:3),v=qp(Q(1,d),n);
@@ -421,7 +429,12 @@ const TASK={calc:'Обчисли',simp:'Спрости вираз',std:'Запи
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* показник степеня — справжнім верхнім індексом */
 const sup=s=>s.replace(SUPRE,m=>'<sup>'+unsp(m)+'</sup>');
-const rich=s=>sup(esc(s));
+/* дроби як у підручнику: чисельник над рискою, знаменник під нею */
+const ATOM=String.raw`(?:\((?:[^()<]|<sup>[^<]*</sup>)*\)(?:<sup>[^<]*</sup>|[ⁿᵐᵏ])*|(?:[0-9a-zⁿᵐᵏ]|,(?=\d)|<sup>[^<]*</sup>)+)`;
+const FRRE=new RegExp(`(${ATOM})/(${ATOM})`,'g');
+const unpar=t=>/^\((?:[^()<]|<sup>[^<]*<\/sup>)*\)$/.test(t)?t.slice(1,-1):t;
+const stack=h=>h.replace(FRRE,(_,n,d)=>`<span class="fr"><b>${unpar(n)}</b><i></i><b>${unpar(d)}</b></span>`);
+const rich=s=>stack(sup(esc(s)));
 const say=t=>{$('msg').innerHTML=rich(t)};
 
 const KEYS=['7','8','9','(',')','4','5','6','·','/','1','2','3','−',',','0','ⁿ','10','⌫','ОК'];
@@ -472,7 +485,7 @@ function next(){
   $('sol').className='';$('lvName').textContent=LV[st.level]+' рівень';
   draw();
 }
-const showSol=()=>{$('sol').innerHTML=cur.sol;$('sol').className='on'};
+const showSol=()=>{$('sol').innerHTML=stack(cur.sol);$('sol').className='on'};
 const STDRE=/^−?(\d+(,\d+)?·)?10[⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+$/;
 function check(){
   if(!input)return;
